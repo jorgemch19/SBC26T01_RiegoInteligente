@@ -1,0 +1,11 @@
+build/
+managed_components/
+sdkconfig
+sdkconfig.old
+*.bin
+*.zip
+ota_publicar/
+.vscode/
+.devcontainer/
+diagram.json
+wokwi.toml

@@ -1,0 +1,91 @@
+menu "Nodo esclavo"
+
+    config NODO_ID
+        int "Número de nodo (1 = Zona 1, 2 = Zona 2...)"
+        range 1 8
+        default 1
+        help
+            CAMBIAR en cada esclavo antes de flashearlo. Dos esclavos con el
+            mismo número se verían en ThingsBoard como la misma zona.
+            Máximo 8 (MAX_NODOS en comun/protocolo.h). Una zona nueva aparece sola
+            en ThingsBoard la primera vez que el esclavo envía datos.
+
+    config ESPNOW_CANAL
+        int "Canal WiFi de ESP-NOW (el MISMO que el router de la centralita)"
+        range 1 13
+        default 1
+        help
+            La centralita está conectada al router y usa su canal. El esclavo tiene
+            que enviar en ese mismo canal. Lo ves en el log de la centralita al
+            arrancar: "Canal del router: X". En Wokwi-GUEST suele ser el 6.
+
+    menu "Ciclo de trabajo"
+
+        config NODO_SLEEP_S
+            int "Tiempo en deep sleep (s)"
+            range 10 86400
+            default 60
+
+        config NODO_NUM_LECTURAS
+            int "Lecturas por ciclo"
+            range 1 10
+            default 10
+            help
+                Se envía la lista entera y la centralita hace la media.
+                Máximo 10 (MAX_LECTURAS en comun/protocolo.h).
+
+        config NODO_VENTANA_LECTURA_MS
+            int "Duración de la ventana de lecturas (ms)"
+            range 1100 60000
+            default 15000
+            help
+                Las lecturas se reparten en este tiempo. El DHT11 necesita al
+                menos 1,1 s entre lecturas: ventana / lecturas >= 1100.
+
+        config NODO_REINTENTO_MS
+            int "Espera del ACK antes de reenviar (ms)"
+            range 500 30000
+            default 3000
+
+        config NODO_MAX_ACTIVO_MS
+            int "Tiempo máximo esperando a la centralita (ms, 0 = sin límite)"
+            range 0 600000
+            default 60000
+            help
+                Pasado este tiempo sin confirmación, el esclavo se rinde y duerme
+                hasta el siguiente ciclo (ahorra batería si la centralita está caída).
+                0 = esperar sin límite (no duerme hasta que la centralita confirma).
+                Con "Simulación en Wokwi" se usan siempre 5000 ms.
+
+    endmenu
+
+    menu "Calibración del sensor de suelo"
+
+        config NODO_ADC_SECO
+            int "Valor ADC en seco (sensor al aire)"
+            range 0 4095
+            default 2800
+            help
+                Mira el valor "raw" en el monitor con el sensor al aire.
+
+        config NODO_ADC_MOJADO
+            int "Valor ADC mojado (sensor metido en agua)"
+            range 0 4095
+            default 1300
+            help
+                Mira el valor "raw" en el monitor con el sensor en un vaso de agua.
+                En el sensor capacitivo es MENOR que el valor en seco.
+
+    endmenu
+
+    config NODO_WOKWI
+        bool "Simulación en Wokwi"
+        default n
+        help
+            Activar SOLO para probar en Wokwi:
+            - Wokwi no tiene DHT11: se lee un DHT22 (el formato de los datos cambia).
+            - Wokwi no simula ESP-NOW entre placas: nunca llega el ACK de la
+              centralita, así que tras 5 s sin respuesta el nodo se rinde y duerme.
+            Desactivar antes de flashear una placa real.
+
+endmenu

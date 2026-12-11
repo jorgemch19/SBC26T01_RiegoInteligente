@@ -1,0 +1,141 @@
+menu "Centralita de riego"
+
+    config WIFI_SSID
+        string "SSID del router"
+        default "Wokwi-GUEST"
+
+    config WIFI_PASSWORD
+        string "Contraseña del router"
+        default ""
+
+    config WIFI_INTENTOS_PORTAL
+        int "Intentos fallidos de conexión antes de abrir el portal WiFi"
+        default 5
+        range 1 50
+
+    config PORTAL_AP_CLAVE
+        string "Contraseña del punto de acceso del portal (mín. 8 caracteres)"
+        default "riego1234"
+
+    config PORTAL_BOTON_GPIO
+        int "GPIO del botón que abre el portal al mantenerlo en el arranque (-1 = desactivado)"
+        default 27
+        range -1 33
+        help
+          Botón entre este GPIO y GND (pull-up interno). No uses GPIO0: mantenerlo al
+          arrancar mete el ESP32 en modo descarga.
+
+    config PORTAL_BOTON_MS
+        int "Tiempo que hay que mantener el botón (ms)"
+        default 3000
+        range 500 10000
+
+    config PORTAL_AP_CANAL
+        int "Canal del punto de acceso del portal"
+        default 1
+        range 1 13
+
+    config TB_BROKER_URI
+        string "URI del broker MQTT (mqtt://<VPS>:1883)"
+        default ""
+
+    config TB_ACCESS_TOKEN
+        string "Token de la Centralita"
+        default ""
+
+    config USAR_DATOS_FALSOS
+        bool "Usar datos inventados en vez de los esclavos (pruebas sin ESP-NOW)"
+        default n
+
+    menu "Válvulas"
+
+        config VALVULA1_GPIO
+            int "GPIO del relé de la zona 1"
+            range 0 33
+            default 25
+
+        config VALVULA2_GPIO
+            int "GPIO de la salida de la zona 2 (LED de prueba)"
+            range 0 33
+            default 33
+            help
+                No uses 26 ni 34: son del sensor de lluvia.
+
+        config VALVULA_TIEMPO_MIN_S
+            int "Tiempo mínimo de riego (s)"
+            range 1 120
+            default 15
+            help
+                La válvula tarda 5-10 s en abrir; regar menos no tiene sentido.
+
+        config VALVULA_TIEMPO_MAX_S
+            int "Tiempo máximo con una válvula abierta (s)"
+            range 15 3600
+            default 600
+            help
+                Seguridad: pase lo que pase, la válvula se cierra al cumplirse.
+
+        config VALVULA_CAUDAL_ML_S
+            int "Caudal medido de la válvula (ml/s)"
+            range 1 2000
+            default 20
+            help
+                Mídelo con el relé activado 30 s: caudal = ml recogidos / 30.
+
+    endmenu
+
+    menu "Riego"
+
+        config RIEGO_INTERVALO_PRUEBA_MIN
+            int "Intervalo entre cálculos de riego (min)"
+            range 1 1440
+            default 5
+
+    endmenu
+
+    menu "OTA (actualización de firmware)"
+
+        config OTA_VALIDACION_S
+            int "Segundos para validar un firmware recién instalado"
+            range 30 1800
+            default 120
+            help
+                Tras una OTA, el firmware nuevo debe conectar con ThingsBoard en este tiempo.
+                Si no lo consigue (o se cuelga), el bootloader vuelve al firmware anterior.
+
+        config OTA_ESPERA_VALVULAS_S
+            int "Espera máxima a que se cierren las válvulas antes de reiniciar (s)"
+            range 0 3600
+            default 700
+            help
+                Debe ser mayor que el tiempo máximo con una válvula abierta (600 s por defecto).
+
+        config OTA_TB_CHUNK
+            int "Bytes por bloque al descargar desde ThingsBoard"
+            range 1024 16384
+            default 4096
+
+        config OTA_GITHUB_URL_BASE
+            string "URL de la carpeta de GitHub con central.json y central.bin"
+            default ""
+            help
+                Ej.: https://raw.githubusercontent.com/USUARIO/REPO/main/firmware
+                Vacío = desactiva la actualización desde GitHub.
+                OJO: el firmware lleva dentro la contraseña del WiFi y el token de
+                ThingsBoard. Usa un repositorio PRIVADO.
+
+        config OTA_GITHUB_TOKEN
+            string "Token de solo lectura de GitHub (repositorio privado)"
+            default ""
+            help
+                Fine-grained personal access token con permiso "Contents: Read-only"
+                solo sobre ese repositorio. Vacío para un repositorio público.
+
+        config OTA_GITHUB_INTERVALO_MIN
+            int "Cada cuántos minutos se comprueba GitHub"
+            range 1 10080
+            default 60
+
+    endmenu
+
+endmenu

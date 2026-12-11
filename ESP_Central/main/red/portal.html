@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Centralita de riego - WiFi</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f3f6f4;color:#1b2a22}
+main{max-width:420px;margin:0 auto;padding:24px 16px}
+form{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 3px #0002}
+h1{font-size:1.3rem;margin:0 0 12px}
+label{display:block;font-size:.85rem;margin:12px 0 4px}
+input{width:100%;box-sizing:border-box;padding:11px;font-size:1rem;border:1px solid #b9c7be;border-radius:8px}
+button{width:100%;padding:12px;font-size:1rem;border:0;border-radius:8px;background:#1f7a4d;color:#fff;margin-top:16px}
+button:disabled{opacity:.5}
+#m{margin-top:12px;font-size:.95rem}
+.ok{color:#1f7a4d}.err{color:#b3261e}
+</style>
+</head>
+<body>
+<main>
+<form id="f">
+<h1>Configurar WiFi</h1>
+<label for="s">Nombre de la red (SSID)</label>
+<input id="s" maxlength="32" autocapitalize="none" autocomplete="off" required>
+<label for="c">Contraseña (vacía si la red es abierta)</label>
+<input id="c" type="password" maxlength="63" autocomplete="off">
+<button id="b" type="submit">Conectar</button>
+<div id="m"></div>
+</form>
+</main>
+<script>
+const $ = i => document.getElementById(i);
+function msg(t, c) { $('m').textContent = t; $('m').className = c || ''; }
+
+async function esperar(fallos) {
+  try {
+    const d = await (await fetch('/estado')).json();
+    if (d.estado === 'conectado') { msg('Conectada. Este portal se cerrará en unos segundos.', 'ok'); return; }
+    if (d.estado === 'error') { msg(d.error, 'err'); $('b').disabled = false; return; }
+    setTimeout(() => esperar(0), 2000);
+  } catch (e) {
+    if (fallos >= 2) { msg('Si la red de la centralita ha desaparecido, ya está conectada.', 'ok'); return; }
+    setTimeout(() => esperar(fallos + 1), 2000);
+  }
+}
+
+$('f').onsubmit = async e => {
+  e.preventDefault();
+  $('b').disabled = true;
+  msg('Conectando…');
+  try {
+    const d = await (await fetch('/guardar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ ssid: $('s').value, clave: $('c').value })
+    })).json();
+    if (!d.ok) { msg(d.error, 'err'); $('b').disabled = false; return; }
+  } catch (x) {
+    msg('No se pudo enviar. Comprueba que sigues en la red de la centralita.', 'err');
+    $('b').disabled = false;
+    return;
+  }
+  esperar(0);
+};
+</script>
+</body>
+</html>
