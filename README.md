@@ -1,0 +1,1 @@
+# SBC26T01_RiegoInteligente
