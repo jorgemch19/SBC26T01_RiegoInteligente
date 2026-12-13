@@ -68,7 +68,7 @@ El firmware se divide en dos proyectos de ESP-IDF que comparten comun/protocolo.
 | Tiempo de válvula abierta | mín. 15 s · máx. 600 s | [Kconfig centralita](ESP_Central/main/Kconfig.projbuild) |
 | Caudal | 20 ml/s | [Kconfig centralita](ESP_Central/main/Kconfig.projbuild) |
 | Intervalo entre cálculos de riego (para la prueba) | 5 min | [Kconfig centralita](ESP_Central/main/Kconfig.projbuild) |
-| Portal Wi-Fi | tras 5 fallos o botón GPIO 27 (3 s) | [Kconfig centralita](ESP_Central/main/Kconfig.projbuild) |
+| Portal Wi-Fi | tras 5 fallos o sin red guardada | [Kconfig centralita](ESP_Central/main/Kconfig.projbuild) |
 | OTA: comprobación en GitHub | cada 60 min | [Kconfig centralita](ESP_Central/main/Kconfig.projbuild) |
 | OTA: validación del firmware (rollback) | 120 s | [Kconfig centralita](ESP_Central/main/Kconfig.projbuild) |
 | Particiones OTA | `ota_0`, `ota_1` (2 MB cada una) | [partitions.csv](ESP_Central/partitions.csv) |
@@ -99,7 +99,7 @@ La centralita controla la válvula motorizada mediante un relé: el ESP32 activa
 | 5V (VIN) | Relé DFR0017 | VCC | Alimentación del relé |
 | GPIO26 | Sensor de lluvia X157 | VCC | Alimentación solo durante la medida (evita la corrosión) |
 | GPIO34 (ADC1) | Sensor de lluvia X157 | AO | Lectura analógica de la lluvia |
-| GND | Relé, sensor de lluvia y pulsador | GND | Masa común |
+| GND | Relé y sensor de lluvia | GND | Masa común |
 
 #### Válvula (circuito de 12 V)
 
@@ -240,3 +240,65 @@ La centralita está siempre alimentada (en la caseta de riego), así que el ahor
 
 ## 10. Coste y dedicación reales
 
+### 10.1. Coste en materiales
+
+| Componente | Cantidad | Origen | Coste unitario real (€) | Importe pagado (€) | Reposición estimada (€) |
+| --- | ---: | --- | ---: | ---: | ---: |
+| ESP32-DEV-38P | 2 | Inventario SBC y Personal | 20,28 | 10,14 | 40,56 |
+| Sensor DHT11 Grove | 1 | Inventario SBC | 5,46 | 0,00 | 5,46 |
+| Sensor de humedad de suelo X106 | 1 | Personal | 8,48 | 8,48 | 8,48 |
+| Sensor de lluvia X157 | 1 | Personal | 7,45 | 7,45 | 7,45 |
+| Válvula motorizada FIT0617 | 1 | Inventario SBC | 27,79 | 0,00 | 27,79 |
+| Relé DFR0017 | 1 | Inventario SBC | 2,89 | 0,00 | 2,89 |
+| Protoboard | 2 | Inventario SBC | 9,99 | 0,00 | 19,98 |
+| Cables Dupont (paquete de 65) | 1 | Inventario SBC y Personal | 5,98 | 0,00 | 5,98 |
+| Fuente de alimentación de laboratorio | 1 | Laboratorio | ND | 0,00 | ND |
+| **Total** | | | | **26,07** | **118,59** |
+
+Origen: 'Personal' si es de alguien del grupo o 'Inventario SBC' si es del departamento.
+
+### 10.2. Horas de trabajo reales (horas-persona)
+
+| Actividad | Jorge Moya | Christian Cabañero | Javier López Peinado | Adrián Gómez García | Total (h) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Diseño y selección de hardware | 5 | ? | ? | ? | ? |
+| Firmware del esclavo (sensores, ESP-NOW, deep sleep) | 2 | ? | ? | ? | ? |
+| Firmware de la centralita (riego, válvula, lluvia, portal) | 8 | ? | ? | ? | ? |
+| ThingsBoard (MQTT, cálculo del riego, dashboard) | 13 | ? | ? | ? | ? |
+| Telegram | 4 | ? | ? | ? | ? |
+| Actualización OTA | 2 | ? | ? | ? | ? |
+| Montaje y pruebas | 12 | ? | ? | ? | ? |
+| Documentación, vídeo y presentación | 10 | ? | ? | ? | ? |
+| **Total** | **56** | **?** | **?** | **?** | **?** |
+
+## 11. Especificar versiones de software y librería utilizadas
+
+### 11.1. Entorno de desarrollo
+
+| Herramienta | Versión | Uso |
+| --- | --- | --- |
+| ESP-IDF | v5.5.5 | Framework del firmware de la centralita y del esclavo |
+| Visual Studio Code + extensión ESP-IDF | - | Edición, compilación, grabación y monitor serie |
+| ThingsBoard | 4.4.2 | Plataforma IoT: dispositivos, cadenas de reglas, dashboard y OTA |
+| Telegram Bot API | - | Avisos y órdenes desde el móvil |
+
+### 11.2. Componentes de ESP-IDF utilizados
+
+No se usan librerías externas ni componentes del ESP Component Manager: todo el firmware se apoya en los componentes que incluye ESP-IDF.
+
+| Componente | Uso | Centralita | Esclavo |
+| --- | --- | :---: | :---: |
+| FreeRTOS | Tareas, colas, semáforos y grupos de eventos | ✔ | ✔ |
+| `esp_wifi`, `esp_netif`, `esp_event` | Wi-Fi en modo estación y punto de acceso del portal | ✔ | ✔ |
+| `esp_now` | Comunicación entre esclavos y centralita (Long Range) | ✔ | ✔ |
+| `nvs_flash` | Red Wi-Fi guardada y configuración de las zonas | ✔ | ✔ |
+| `driver` (GPIO) | Relé de la válvula y alimentación de los sensores | ✔ | ✔ |
+| `esp_adc` (`adc_oneshot`) | Lectura del sensor de lluvia y de humedad del suelo | ✔ | ✔ |
+| `esp_timer`, `esp_rom_sys` | Tiempos del riego y temporización del protocolo del DHT11 | ✔ | ✔ |
+| `esp_sleep` | Deep sleep entre medidas | | ✔ |
+| `mqtt` (ESP-MQTT) | Conexión con ThingsBoard como gateway | ✔ | |
+| `esp_http_server` + lwIP (sockets) | Portal Wi-Fi y DNS cautivo | ✔ | |
+| `esp_http_client` + `esp_crt_bundle` | Descarga HTTPS del firmware desde GitHub | ✔ | |
+| `app_update` (`esp_ota_ops`) | Particiones OTA, validación y rollback | ✔ | |
+| `mbedtls` | Comprobación SHA-256 del firmware | ✔ | |
+| `esp_netif_sntp` | Hora real (SNTP) para el riego programado y la OTA | ✔ | |
