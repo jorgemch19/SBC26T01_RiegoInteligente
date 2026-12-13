@@ -3,8 +3,8 @@
 #include "esp_random.h"
 #include "datos_falsos.h"
 
-static float s_humedad[DATOS_FALSOS_ZONAS] = { 60.0f, 40.0f, 50.0f };        // humedad inicial
-static const float TEMP_BASE[DATOS_FALSOS_ZONAS] = { 18.0f, 21.0f, 24.0f };   // la 3 está más al sol
+static float s_humedad[DATOS_FALSOS_ZONAS] = { 60.0f, 40.0f };        // humedad inicial
+static const float TEMP_BASE[DATOS_FALSOS_ZONAS] = { 18.0f, 21.0f };   // la 2 está más al sol
 
 // Número aleatorio entre -a y +a
 static float aleatorio(float a)

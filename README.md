@@ -77,30 +77,166 @@ El firmware se divide en dos proyectos de ESP-IDF que comparten comun/protocolo.
 
 ### 6.1. Circuito esquemático
 
+#### Centralita
+
+![Esquema de conexiones de la centralita](docs/img/esquema-centralita.png)
+
+#### Esclavo
+
+![Esquema de conexiones del esclavo](docs/img/esquema-esclavo.png)
+
+**Herramienta:** Cirkit Designer IDE
+
+La centralita controla la válvula motorizada mediante un relé: el ESP32 activa el relé desde el GPIO25 y el relé conmuta los 12 V de una fuente externa. Los 12 V están separados de la alimentación del ESP32. Los sensores analógicos (lluvia en la centralita y humedad del suelo en el esclavo) van al GPIO34, del ADC1, porque el ADC2 no funciona con el Wi-Fi activo, y se alimentan desde un GPIO solo mientras se mide, para reducir la corrosión y el consumo. El DHT11 del esclavo se lee por el GPIO4.
+
 ### 6.2. Pinout de conexiones
+
+#### Centralita
+
+| Pin ESP32 | Componente | Pin periférico | Señal / función |
+| --- | --- | --- | --- |
+| GPIO25 | Relé DFR0017 | Señal (IN) | Abrir / cerrar la válvula de la zona 1 |
+| 5V (VIN) | Relé DFR0017 | VCC | Alimentación del relé |
+| GPIO26 | Sensor de lluvia X157 | VCC | Alimentación solo durante la medida (evita la corrosión) |
+| GPIO34 (ADC1) | Sensor de lluvia X157 | AO | Lectura analógica de la lluvia |
+| GND | Relé, sensor de lluvia y pulsador | GND | Masa común |
+
+#### Válvula (circuito de 12 V)
+
+| Origen | Destino | Señal / función |
+| --- | --- | --- |
+| Fuente +12 V | COM del relé | Alimentación de la válvula |
+| NO del relé | Cable azul de la válvula | Relé activado: abre |
+| NC del relé | Cable rojo de la válvula | Relé en reposo: cierra |
+| Fuente −12 V | Cable amarillo de la válvula | Común (no conectado a la masa del ESP32) |
+
+#### Esclavo
+
+| Pin ESP32 | Componente | Pin periférico | Señal / función |
+| --- | --- | --- | --- |
+| GPIO4 | DHT11 Grove | SIG | Temperatura (protocolo de un hilo) |
+| 3V3 | DHT11 Grove | VCC | Alimentación |
+| GPIO27 | Sensor de suelo X106 | VCC | Alimentación solo durante la medida |
+| GPIO34 (ADC1) | Sensor de suelo X106 | AOUT | Humedad del suelo (analógica) |
+| GND | DHT11 y sensor de suelo | GND | Masa común |
 
 ## 7. Casos de uso y vídeos demostrativos
 
+**[Vídeo general del proyecto](URL_DEL_VIDEO)**
+
+| ID | Caso de uso | Acción del usuario o evento | Resultado esperado | Vídeo (MM:SS) | Evidencia visual |
+| --- | --- | --- | --- | :---: | --- |
+| CU-01 | Configurar el Wi-Fi de la centralita | Sin red guardada o tras 5 fallos, conectarse al punto de acceso del portal e introducir la red | La red se guarda en NVS y la centralita se conecta | MM:SS | |
+| CU-02 | Medir y enviar los datos de una zona | El esclavo despierta y toma 10 lecturas de temperatura y humedad del suelo | La centralita confirma (ACK), sube la media a ThingsBoard y el esclavo vuelve a deep sleep | MM:SS | |
+| CU-03 | Consultar el estado de las zonas | Abrir el dashboard y seleccionar una zona | Se ven los valores actuales e históricos, el estado de las válvulas y la lluvia | MM:SS | |
+| CU-04 | Calcular el riego | Pulsar «Calcular riego ahora» o cumplirse el intervalo programado | ThingsBoard calcula ET₀, f(humedad) y los litros de cada zona y los envía a la centralita | MM:SS | |
+| CU-05 | Regar automáticamente | La centralita recibe `riego_litros` | Abre la válvula de la zona el tiempo calculado y la cierra al terminar | MM:SS | |
+| CU-06 | Pausar el riego por lluvia | Se moja el sensor de lluvia durante el riego | Se cierra la válvula, salta la alarma «Lluvia» con aviso por Telegram y, al secarse, se recalcula y se riega lo que falte | MM:SS | |
+| CU-07 | Regar a mano | Botón del dashboard o comando `/regar <zona> <litros>` en Telegram | La centralita abre la válvula de esa zona para los litros pedidos | MM:SS | |
+| CU-08 | Consultar una zona por Telegram | Enviar `/estado <zona>` | El bot responde con los últimos datos de la zona | MM:SS | |
+| CU-09 | Avisar de una zona inactiva | Un esclavo deja de enviar datos durante 2 min | Salta la alarma «Zona inactiva» y llega un aviso por Telegram | MM:SS | |
+| CU-10 | Actualizar el firmware (OTA) | Publicar una versión nueva en ThingsBoard o en GitHub | La centralita la descarga, comprueba el SHA-256 y reinicia con ella cuando no hay válvulas abiertas | MM:SS | |
+| CU-11 | Ahorrar energía | El esclavo termina su envío | Pasa 60 s en deep sleep con los sensores sin alimentación | MM:SS | |
+
 ## 8. EVIDENCIAS sobre implementación de los retos de la asignatura
+
+**Sí** significa que la funcionalidad está implementada; **No*** indica que no forma parte del proyecto.
+
+| Funcionalidad | ¿Implementado? | Descripción / evidencia |
+| --- | :---: | --- |
+| Sensores | Sí | Temperatura (DHT11), humedad del suelo (capacitivo) y lluvia (CU-02, CU-06) |
+| Actuadores | Sí | Válvula motorizada de 12 V controlada con un relé (CU-05, CU-07) |
+| Plataforma IoT | Sí | ThingsBoard (autoalojado en una VPS) mediante MQTT, con la centralita como gateway: cada zona es un dispositivo (CU-02, CU-03) |
+| ↳ Paneles de monitorización de datos | Sí | Dashboard con tabla de zonas, gráficas, estado de válvulas y lluvia, y botones de control (CU-03, CU-07) |
+| ↳ Alarmas y reglas | Sí | Cadena de reglas que calcula el riego (ET₀ de Hargreaves-Samani) y alarmas de lluvia, zona inactiva y falta de datos (CU-04, CU-06, CU-09) |
+| Punto de acceso para configurar Wi-Fi y/u otros parámetros | Sí | Portal web en modo SoftAP para introducir la red Wi-Fi, que se guarda en NVS (CU-01) |
+| Telegram unidireccional | Sí | Avisos automáticos de lluvia y de zona inactiva (CU-06, CU-09) |
+| Telegram bidireccional | Sí | Comandos `/estado <zona>` y `/regar <zona> <litros>` (CU-07, CU-08) |
+| Bluetooth | No* | No se utiliza; la comunicación entre nodos es por ESP-NOW |
+| Actualización remota de firmware (OTA) | Sí | Desde ThingsBoard o desde GitHub, con particiones y rollback (CU-10) |
+| Estrategias de ahorro de consumo | Sí | Deep sleep del esclavo, radio apagada al medir y sensores alimentados solo durante la medida (CU-11) |
 
 ### 8.0. Trazabilidad de los retos en el código fuente
 
+| Funcionalidad | Implementación | Evidencia |
+| --- | --- | --- |
+| Sensores | [DHT11](ESP_Esclavo/main/sensores/dht11.c), [humedad del suelo](ESP_Esclavo/main/sensores/suelo.c), [lluvia](ESP_Central/main/riego/lluvia.c) | CU-02, CU-06 |
+| Actuadores | [válvulas](ESP_Central/main/riego/valvula.c), [cola de riego](ESP_Central/main/riego/riego.c) | CU-05, CU-07 |
+| Red ESP-NOW | [radio del esclavo](ESP_Esclavo/main/radio/radio.c), [recepción en la centralita](ESP_Central/main/espnow/espnow_nodos.c), [protocolo](comun/protocolo.h) | CU-02 |
+| IoT | [gateway MQTT](ESP_Central/main/thingsboard/tb_gateway.c), [zonas](ESP_Central/main/zonas.c) | CU-02, CU-03 |
+| Paneles y reglas | Configuración de ThingsBoard: [exportaciones JSON](thingsboard/) | CU-03, CU-04, CU-09 |
+| Access Point | [portal](ESP_Central/main/red/portal_wifi.c), [formulario](ESP_Central/main/red/portal.html), [Wi-Fi y NVS](ESP_Central/main/red/wifi_sta.c) | CU-01 |
+| Telegram uni/bidireccional | Cadenas de reglas de ThingsBoard: [exportaciones JSON](thingsboard/) | CU-06, CU-07, CU-08 |
+| OTA | [escritura y rollback](ESP_Central/main/ota/ota.c), [ThingsBoard](ESP_Central/main/ota/ota_tb.c), [GitHub](ESP_Central/main/ota/ota_github.c), [particiones](ESP_Central/partitions.csv), [manifiesto](ESP_Central/tools/generar_manifiesto.py) | CU-10 |
+| Bajo consumo | [ciclo del esclavo](ESP_Esclavo/main/main.c), [deep sleep](ESP_Esclavo/main/sueno/sueno.c) | CU-11 |
+
 ### 8.1. Punto de acceso y configuración
+
+![Portal de configuración Wi-Fi](docs/img/portal.png)
+
+Si la centralita no tiene ninguna red guardada, o falla 5 veces seguidas al conectarse nada más arrancar, abre un punto de acceso propio (`Riego-Central-XXXX`) con un portal web. Desde el móvil se introduce el nombre y la contraseña de la red; la centralita la prueba y, si conecta, la guarda en NVS y cierra el portal.
 
 ### 8.2. Plataforma IoT: paneles y reglas
 
+![Dashboard de ThingsBoard](docs/img/thingsboard.png)
+
+La centralita publica en ThingsBoard por MQTT usando la API de gateway, de modo que cada zona aparece como un dispositivo independiente. El dashboard muestra la tabla de zonas, la evolución de la temperatura y la humedad del suelo, el estado de las válvulas y de la lluvia, y las alarmas. También permite cambiar parámetros de cada zona (Kc, área) y enviar órdenes a la centralita: calcular el riego, regar, abrir unos segundos o cerrar.
+
+La cadena de reglas «Cálculo de riego» calcula, para cada zona, la ET₀ de Hargreaves-Samani a partir de la temperatura máxima, mínima y media de las últimas 24 h y de la radiación extraterrestre (Ra). La corrige con el coeficiente del cultivo (Kc) y con un factor de humedad del suelo f(h), que vale 1 por debajo del 30 % y 0 por encima del 70 %, y devuelve a la centralita los litros a regar.
+
+Para el cálculo de la ET₀ se ha seguido la forma simplificada de la fórmula de Hargreaves-Samani, ET₀ = 0,0023 · Ra · (Tmed + 17,8) · √(Tmax − Tmin), tal como se describe en [Cálculo de la Evapotranspiración Potencial mediante la fórmula de Hargreaves](https://hidrologia.usal.es/practicas/ET/ET_Hargreaves.pdf) (F. J. Sánchez San Román, Universidad de Salamanca). De ese documento se ha tomado también la tabla mensual de radiación extraterrestre (Ra), expresada en mm/día, para la latitud 40° N. Los valores del coeficiente de cultivo (Kc) de cada zona se han obtenido de las tablas de [Evapotranspiración del cultivo (Estudio FAO Riego y Drenaje 56)](https://www.fao.org/4/x0490s/x0490s.pdf).
+
+[Ver captura de la cadena de reglas «Cálculo de riego»](docs/img/reglas-calculo-riego.png).
+
 ### 8.3. Telegram
+
+Las cadenas de reglas de ThingsBoard envían avisos al bot cuando salta una alarma de lluvia o de zona inactiva. El bot también acepta órdenes: `/estado <zona>` devuelve los últimos datos de la zona y `/regar <zona> <litros>` manda regar esa zona.
+
+- [Ver captura de la cadena de reglas de avisos](docs/img/reglas-telegram-avisos.png)
+- [Ver captura de la cadena de reglas de órdenes](docs/img/reglas-telegram-ordenes.png)
+- [Ver captura de una conversación con el bot](docs/img/telegram.png)
 
 ### 8.4. Actualización remota del firmware (OTA)
 
-### 8.5. Política de ahorro energéticos
+La centralita puede actualizar su firmware sin conexión física, por dos vías: ThingsBoard o un repositorio privado de GitHub.
+
+| Característica | Implementación |
+| --- | --- |
+| Plataforma de alojamiento del binario | ThingsBoard (paquetes OTA) y GitHub (repositorio privado) |
+| URL o repositorio del firmware | Carpeta de GitHub configurada en menuconfig (`central.json` + `central.bin`) |
+| Protocolo de descarga | MQTT por bloques de 4 KB (ThingsBoard) y HTTPS con token de solo lectura (GitHub) |
+| Actualización automática periódica | Sí (GitHub) |
+| Frecuencia u horario de comprobación | 2 min después de arrancar y luego cada 60 min |
+| Actualización automática por evento | Sí: al asignar un firmware nuevo al dispositivo en ThingsBoard |
+| Actualización manual por el usuario | Sí |
+| Mecanismo de activación manual | ThingsBoard: asignar el paquete o enviar el RPC `ota_github` |
+| Control de versiones | Versión semántica (`PROJECT_VER`); desde GitHub solo se instalan versiones más nuevas |
+
+**Política de actualización:**
+
+- La imagen se escribe en la partición OTA que no está en uso (`ota_0` / `ota_1`).
+- Antes de activarla se comprueba el tamaño, el SHA-256 y que sea del mismo proyecto.
+- Si hay una válvula abierta, la centralita espera a que termine el riego antes de reiniciar.
+- El firmware nuevo tiene 120 s para conectar con ThingsBoard; si no lo consigue, el bootloader vuelve a la versión anterior (rollback).
+- Si la descarga desde GitHub se corta, se reanuda desde el último byte recibido.
+
+- [Implementación de la actualización OTA](ESP_Central/main/ota/)
+- [Vídeo demostrativo de actualización OTA](URL_DEL_VIDEO) — MM:SS
+
+### 8.5. Política de ahorro energético
+
+La centralita está siempre alimentada (en la caseta de riego), así que el ahorro se centra en los esclavos, que en un sistema real irían con batería. Cada esclavo pasa la mayor parte del tiempo en *deep sleep* (60 s por ciclo). Al despertar, toma 10 lecturas en 15 s con la radio todavía apagada, y solo entonces enciende la radio para enviarlas todas juntas en un único paquete ESP-NOW. Tras recibir la confirmación de la centralita, o pasados como máximo 60 s sin ella, apaga la radio y vuelve a dormir. El sensor de humedad del suelo se alimenta desde un GPIO solo durante la medida y queda sin alimentación durante el sueño. Además, el esclavo recuerda en la memoria RTC el canal de la centralita, para no tener que buscarlo en cada ciclo.
 
 ## 9. Limitaciones y aspectos de mejora
 
+| Limitación / mejora | Impacto | Mejora propuesta |
+| --- | --- | --- |
+| Prototipo con un solo esclavo y una válvula real (máximo 2 zonas en el código) | No demuestra el funcionamiento con muchas zonas | Aumentar el número de esclavos y de válvulas |
+| Topología en estrella: cada esclavo debe llegar directamente a la centralita | En parcelas muy grandes, las zonas lejanas podrían quedar fuera del rango de ESP-NOW | Reenvío multisalto entre nodos esclavos mediante repetidores |
+| Ra tomada de una tabla mensual fija para 40° N | El cálculo pierde precisión en otras latitudes | Calcular Ra a partir de la latitud y del día del año |
+| Caudal fijo (20 ml/s) para convertir litros en segundos | Los litros regados son una estimación | Añadir un caudalímetro y cerrar la válvula por volumen |
+| Intervalo de cálculo de riego de 5 min, pensado para las pruebas | En el sistema real habría que regar una vez al día | Programar el cálculo al amanecer |
+| OTA solo en la centralita | Los esclavos se actualizarían por USB | OTA de los esclavos a través de la centralita |
+
 ## 10. Coste y dedicación reales
 
-### 10.1. Coste en materiales
-
-### 10.2. Horas de trabajo reales (horas-persona)
-
-## 11. Especificar versiones de software y librería utilizadas
