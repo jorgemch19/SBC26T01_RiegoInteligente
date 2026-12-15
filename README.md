@@ -126,21 +126,21 @@ La centralita controla la válvula motorizada mediante un relé: el ESP32 activa
 
 ## 7. Casos de uso y vídeos demostrativos
 
-**[Vídeo general del proyecto](URL_DEL_VIDEO)**
+**[Vídeo general del proyecto (UPM SharePoint)](https://upm365-my.sharepoint.com/:v:/g/personal/jorge_moya_alumnos_upm_es/IQAwkQCbIIQwRryjIyTbPvI4Ad9gzDA_l-xj7wKLguWk83E?e=iawiyI)**
 
 | ID | Caso de uso | Acción del usuario o evento | Resultado esperado | Vídeo (MM:SS) | Evidencia visual |
 | --- | --- | --- | --- | :---: | --- |
-| CU-01 | Configurar el Wi-Fi de la centralita | Sin red guardada o tras 5 fallos, conectarse al punto de acceso del portal e introducir la red | La red se guarda en NVS y la centralita se conecta | MM:SS | |
-| CU-02 | Medir y enviar los datos de una zona | El esclavo despierta y toma 10 lecturas de temperatura y humedad del suelo | La centralita confirma (ACK), sube la media a ThingsBoard y el esclavo vuelve a deep sleep | MM:SS | |
-| CU-03 | Consultar el estado de las zonas | Abrir el dashboard y seleccionar una zona | Se ven los valores actuales e históricos, el estado de las válvulas y la lluvia | MM:SS | |
-| CU-04 | Calcular el riego | Pulsar 'Calcular riego ahora' o cumplirse el intervalo programado | ThingsBoard calcula ET₀, f(humedad) y los litros de cada zona y los envía a la centralita | MM:SS | |
-| CU-05 | Regar automáticamente | La centralita recibe `riego_litros` | Abre la válvula de la zona el tiempo calculado y la cierra al terminar | MM:SS | |
-| CU-06 | Pausar el riego por lluvia | Se moja el sensor de lluvia durante el riego | Se cierra la válvula, salta la alarma 'Lluvia' con aviso por Telegram y, al secarse, se recalcula y se riega lo que falte | MM:SS | |
-| CU-07 | Regar a mano | Botón del dashboard o comando `/regar <zona> <litros>` en Telegram | La centralita abre la válvula de esa zona para los litros pedidos | MM:SS | |
-| CU-08 | Consultar una zona por Telegram | Enviar `/estado <zona>` | El bot responde con los últimos datos de la zona | MM:SS | |
-| CU-09 | Avisar de una zona inactiva | Un esclavo deja de enviar datos durante 2 min | Salta la alarma 'Zona inactiva' y llega un aviso por Telegram | MM:SS | |
-| CU-10 | Actualizar el firmware (OTA) | Publicar una versión nueva en ThingsBoard o en GitHub | La centralita la descarga, comprueba el SHA-256 y reinicia con ella cuando no hay válvulas abiertas | MM:SS | |
-| CU-11 | Ahorrar energía | El esclavo termina su envío | Pasa 60 s en deep sleep con los sensores sin alimentación | MM:SS | |
+| CU-01 | Configurar el Wi-Fi de la centralita | Sin red guardada o tras 5 fallos, conectarse al punto de acceso del portal e introducir la red | La red se guarda en NVS y la centralita se conecta | 0:44 | [Portal Wi-Fi](docs/img/portal.png) |
+| CU-02 | Medir y enviar los datos de una zona | El esclavo despierta y toma 10 lecturas de temperatura y humedad del suelo | La centralita confirma (ACK), sube la media a ThingsBoard y el esclavo vuelve a deep sleep | 2:16 | |
+| CU-03 | Consultar el estado de las zonas | Abrir el dashboard y seleccionar una zona | Se ven los valores actuales e históricos, el estado de las válvulas y la lluvia | 1:30 | [Dashboard](docs/img/thingsboard.png) |
+| CU-04 | Calcular el riego | Pulsar 'Calcular riego ahora' o cumplirse el intervalo programado | ThingsBoard calcula ET₀, f(humedad) y los litros de cada zona y los envía a la centralita | 2:44 | [Cadena de reglas](docs/img/reglas-calculo-riego.png) |
+| CU-05 | Regar automáticamente | La centralita recibe `riego_litros` | Abre la válvula de la zona el tiempo calculado y la cierra al terminar | — | |
+| CU-06 | Pausar el riego por lluvia | Se moja el sensor de lluvia durante el riego | Se cierra la válvula, salta la alarma 'Lluvia' con aviso por Telegram y, al secarse, se recalcula y se riega lo que falte | — | |
+| CU-07 | Regar a mano | Botón del dashboard o comando `/regar <zona> <litros>` en Telegram | La centralita abre la válvula de esa zona para los litros pedidos | 3:10 | [Telegram](docs/img/telegram.png) |
+| CU-08 | Consultar una zona por Telegram | Enviar `/estado <zona>` | El bot responde con los últimos datos de la zona | 3:40 | [Telegram](docs/img/telegram.png) |
+| CU-09 | Avisar de una zona inactiva | Un esclavo deja de enviar datos durante 2 min | Salta la alarma 'Zona inactiva' y llega un aviso por Telegram | 1:56 | [Cadena de avisos](docs/img/reglas-telegram-avisos.png) |
+| CU-10 | Actualizar el firmware (OTA) | Publicar una versión nueva en ThingsBoard o en GitHub | La centralita la descarga, comprueba el SHA-256 y reinicia con ella cuando no hay válvulas abiertas | — | |
+| CU-11 | Ahorrar energía | El esclavo termina su envío | Pasa 60 s en deep sleep con los sensores sin alimentación | 2:26 | |
 
 ## 8. EVIDENCIAS sobre implementación de los retos de la asignatura
 
@@ -225,7 +225,6 @@ La centralita puede actualizar su firmware sin conexión física, por dos vías:
 - Si la descarga desde GitHub se corta, se reanuda desde el último byte recibido.
 
 - [Implementación de la actualización OTA](ESP_Central/main/ota/)
-- [Vídeo demostrativo de actualización OTA](URL_DEL_VIDEO) — MM:SS
 
 ### 8.5. Política de ahorro energético
 
