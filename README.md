@@ -265,15 +265,15 @@ Origen: 'Personal' si es de alguien del grupo o 'Inventario SBC' si es del depar
 
 | Actividad | Jorge Moya | Christian Cabañero | Javier López Peinado | Adrián Gómez García | Total (h) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Diseño y selección de hardware | 5 | 10 | ? | ? | ? |
-| Firmware del esclavo (sensores, ESP-NOW, deep sleep) | 2 | 9 | ? | ? | ? |
-| Firmware de la centralita (riego, válvula, lluvia, portal) | 8 | 8 | ? | ? | ? |
-| ThingsBoard (MQTT, cálculo del riego, dashboard) | 13 | 3 | ? | ? | ? |
-| Telegram | 4 | 6 | ? | ? | ? |
-| Actualización OTA | 2 | 6 | ? | ? | ? |
-| Montaje y pruebas | 12 | 12 | ? | ? | ? |
-| Documentación, vídeo y presentación | 10 | 3 | ? | ? | ? |
-| **Total** | **56** | **57** | **?** | **?** | **?** |
+| Diseño y selección de hardware | 5 | ? | ? | 10 | ? |
+| Firmware del esclavo (sensores, ESP-NOW, deep sleep) | 2 | ? | ? | 9 | ? |
+| Firmware de la centralita (riego, válvula, lluvia, portal) | 8 | ? | ? | 8 | ? |
+| ThingsBoard (MQTT, cálculo del riego, dashboard) | 13 | ? | ? | 3 | ? |
+| Telegram | 4 | ? | ? | 6 | ? |
+| Actualización OTA | 2 | ? | ? | 6 | ? |
+| Montaje y pruebas | 12 | ? | ? | 12 | ? |
+| Documentación, vídeo y presentación | 10 | ? | ? | 3 | ? |
+| **Total** | **56** | **?** | **?** | **57** | **?** |
 
 ## 11. Especificar versiones de software y librería utilizadas
 
