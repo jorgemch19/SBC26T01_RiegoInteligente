@@ -269,11 +269,11 @@ Origen: 'Personal' si es de alguien del grupo o 'Inventario SBC' si es del depar
 | Firmware del esclavo (sensores, ESP-NOW, deep sleep) | 2 | ? | 5 | 9 | ? |
 | Firmware de la centralita (riego, válvula, lluvia, portal) | 8 | ? | 2 | 8 | ? |
 | ThingsBoard (MQTT, cálculo del riego, dashboard) | 13 | ? | 3 | 3 | ? |
-| Telegram | 4 | ? | 2 | 6 | ? |
+| Telegram | 4 | ? | 1 | 6 | ? |
 | Actualización OTA | 2 | ? | 5 | 6 | ? |
 | Montaje y pruebas | 12 | ? | 12 | 12 | ? |
 | Documentación, vídeo y presentación | 10 | ? | 3 | 3 | ? |
-| **Total** | **56** | **?** | **40** | **57** | **?** |
+| **Total** | **56** | **?** | **39** | **57** | **?** |
 
 ## 11. Especificar versiones de software y librería utilizadas
 
