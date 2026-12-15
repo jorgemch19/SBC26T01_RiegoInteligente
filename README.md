@@ -18,6 +18,10 @@ El objetivo es desarrollar un sistema que sea capaz de regar distintas zonas de 
 
 ## 3. Prototipo final
 
+![Nodo Central](docs/img/nodo_central.png)
+
+![Nodo Esclavo](docs/img/nodo_esclavo.png)
+
 ## 4. Lista de componentes (Bill of Materials, BOM)
 
 | Componente / modelo | Fabricante | Ref. fabricante | Cantidad | Función | Proveedor |
@@ -129,12 +133,12 @@ La centralita controla la válvula motorizada mediante un relé: el ESP32 activa
 | CU-01 | Configurar el Wi-Fi de la centralita | Sin red guardada o tras 5 fallos, conectarse al punto de acceso del portal e introducir la red | La red se guarda en NVS y la centralita se conecta | MM:SS | |
 | CU-02 | Medir y enviar los datos de una zona | El esclavo despierta y toma 10 lecturas de temperatura y humedad del suelo | La centralita confirma (ACK), sube la media a ThingsBoard y el esclavo vuelve a deep sleep | MM:SS | |
 | CU-03 | Consultar el estado de las zonas | Abrir el dashboard y seleccionar una zona | Se ven los valores actuales e históricos, el estado de las válvulas y la lluvia | MM:SS | |
-| CU-04 | Calcular el riego | Pulsar «Calcular riego ahora» o cumplirse el intervalo programado | ThingsBoard calcula ET₀, f(humedad) y los litros de cada zona y los envía a la centralita | MM:SS | |
+| CU-04 | Calcular el riego | Pulsar 'Calcular riego ahora' o cumplirse el intervalo programado | ThingsBoard calcula ET₀, f(humedad) y los litros de cada zona y los envía a la centralita | MM:SS | |
 | CU-05 | Regar automáticamente | La centralita recibe `riego_litros` | Abre la válvula de la zona el tiempo calculado y la cierra al terminar | MM:SS | |
-| CU-06 | Pausar el riego por lluvia | Se moja el sensor de lluvia durante el riego | Se cierra la válvula, salta la alarma «Lluvia» con aviso por Telegram y, al secarse, se recalcula y se riega lo que falte | MM:SS | |
+| CU-06 | Pausar el riego por lluvia | Se moja el sensor de lluvia durante el riego | Se cierra la válvula, salta la alarma 'Lluvia' con aviso por Telegram y, al secarse, se recalcula y se riega lo que falte | MM:SS | |
 | CU-07 | Regar a mano | Botón del dashboard o comando `/regar <zona> <litros>` en Telegram | La centralita abre la válvula de esa zona para los litros pedidos | MM:SS | |
 | CU-08 | Consultar una zona por Telegram | Enviar `/estado <zona>` | El bot responde con los últimos datos de la zona | MM:SS | |
-| CU-09 | Avisar de una zona inactiva | Un esclavo deja de enviar datos durante 2 min | Salta la alarma «Zona inactiva» y llega un aviso por Telegram | MM:SS | |
+| CU-09 | Avisar de una zona inactiva | Un esclavo deja de enviar datos durante 2 min | Salta la alarma 'Zona inactiva' y llega un aviso por Telegram | MM:SS | |
 | CU-10 | Actualizar el firmware (OTA) | Publicar una versión nueva en ThingsBoard o en GitHub | La centralita la descarga, comprueba el SHA-256 y reinicia con ella cuando no hay válvulas abiertas | MM:SS | |
 | CU-11 | Ahorrar energía | El esclavo termina su envío | Pasa 60 s en deep sleep con los sensores sin alimentación | MM:SS | |
 
@@ -174,19 +178,19 @@ La centralita controla la válvula motorizada mediante un relé: el ESP32 activa
 
 ![Portal de configuración Wi-Fi](docs/img/portal.png)
 
-Si la centralita no tiene ninguna red guardada, o falla 5 veces seguidas al conectarse nada más arrancar, abre un punto de acceso propio (`Riego-Central-XXXX`) con un portal web. Desde el móvil se introduce el nombre y la contraseña de la red; la centralita la prueba y, si conecta, la guarda en NVS y cierra el portal.
+Si la centralita no tiene ninguna red guardada, o falla 5 veces seguidas al conectarse nada más arrancar, abre un punto de acceso propio con un portal web. Desde el móvil se introduce el nombre y la contraseña de la red; la centralita la prueba y, si conecta, la guarda en NVS y cierra el portal.
 
 ### 8.2. Plataforma IoT: paneles y reglas
 
 ![Dashboard de ThingsBoard](docs/img/thingsboard.png)
 
-La centralita publica en ThingsBoard por MQTT usando la API de gateway, de modo que cada zona aparece como un dispositivo independiente. El dashboard muestra la tabla de zonas, la evolución de la temperatura y la humedad del suelo, el estado de las válvulas y de la lluvia, y las alarmas. También permite cambiar parámetros de cada zona (Kc, área) y enviar órdenes a la centralita: calcular el riego, regar, abrir unos segundos o cerrar.
+La centralita publica en ThingsBoard por MQTT usando la API de gateway, de modo que cada zona aparece como un dispositivo independiente. El dashboard muestra la tabla de zonas, una gráfica para observar la temperatura y la humedad del suelo, el estado de las válvulas y del sensor de lluvia, y las alarmas. También permite cambiar parámetros de cada zona (Kc, área) y enviar órdenes a la centralita: calcular el riego, regar, abrir unos segundos o cerrar.
 
-La cadena de reglas «Cálculo de riego» calcula, para cada zona, la ET₀ de Hargreaves-Samani a partir de la temperatura máxima, mínima y media de las últimas 24 h y de la radiación extraterrestre (Ra). La corrige con el coeficiente del cultivo (Kc) y con un factor de humedad del suelo f(h), que vale 1 por debajo del 30 % y 0 por encima del 70 %, y devuelve a la centralita los litros a regar.
+La cadena de reglas 'Cálculo de riego' calcula, para cada zona, la ET₀ de Hargreaves-Samani a partir de la temperatura máxima, mínima y media de las últimas 24 h y de la radiación extraterrestre (Ra). La corrige con el coeficiente del cultivo (Kc) y con un factor de humedad del suelo f(h), que vale 1 por debajo del 30 % y 0 por encima del 70 %, y devuelve a la centralita los litros a regar.
 
-Para el cálculo de la ET₀ se ha seguido la forma simplificada de la fórmula de Hargreaves-Samani, ET₀ = 0,0023 · Ra · (Tmed + 17,8) · √(Tmax − Tmin), tal como se describe en [Cálculo de la Evapotranspiración Potencial mediante la fórmula de Hargreaves](https://hidrologia.usal.es/practicas/ET/ET_Hargreaves.pdf) (F. J. Sánchez San Román, Universidad de Salamanca). De ese documento se ha tomado también la tabla mensual de radiación extraterrestre (Ra), expresada en mm/día, para la latitud 40° N. Los valores del coeficiente de cultivo (Kc) de cada zona se han obtenido de las tablas de [Evapotranspiración del cultivo (Estudio FAO Riego y Drenaje 56)](https://www.fao.org/4/x0490s/x0490s.pdf).
+Para el cálculo de la ET₀ se ha seguido la forma simplificada de la fórmula de Hargreaves-Samani, ET₀ = 0,0023 * Ra * (Tmed + 17,8) * √(Tmax − Tmin), tal como se describe en [Cálculo de la Evapotranspiración Potencial mediante la fórmula de Hargreaves](https://hidrologia.usal.es/practicas/ET/ET_Hargreaves.pdf). De ese documento se ha tomado también la tabla mensual de radiación extraterrestre (Ra), expresada en mm/día, para la latitud 40° N (Madrid). Los valores del coeficiente de cultivo (Kc) de cada zona se han obtenido de las tablas de [Evapotranspiración del cultivo (Estudio FAO Riego y Drenaje 56)](https://www.fao.org/4/x0490s/x0490s.pdf).
 
-[Ver captura de la cadena de reglas «Cálculo de riego»](docs/img/reglas-calculo-riego.png).
+[Ver captura de la cadena de reglas 'Cálculo de riego'](docs/img/reglas-calculo-riego.png).
 
 ### 8.3. Telegram
 
@@ -237,6 +241,7 @@ La centralita está siempre alimentada (en la caseta de riego), así que el ahor
 | Caudal fijo (20 ml/s) para convertir litros en segundos | Los litros regados son una estimación | Añadir un caudalímetro y cerrar la válvula por volumen |
 | Intervalo de cálculo de riego de 5 min, pensado para las pruebas | En el sistema real habría que regar una vez al día | Programar el cálculo al amanecer |
 | OTA solo en la centralita | Los esclavos se actualizarían por USB | OTA de los esclavos a través de la centralita |
+| Alimentación de los esclavos | El esclavo se ha alimentado con una batería portátil | Alimentación de los esclavos con pequeño panel solar |
 
 ## 10. Coste y dedicación reales
 
