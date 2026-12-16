@@ -225,6 +225,7 @@ La centralita puede actualizar su firmware sin conexión física, por dos vías:
 - Si la descarga desde GitHub se corta, se reanuda desde el último byte recibido.
 
 - [Implementación de la actualización OTA](ESP_Central/main/ota/)
+- [Ver captura del log de la actualización por GitHub](docs/img/ota-github-log.png)
 
 ### 8.5. Política de ahorro energético
 
